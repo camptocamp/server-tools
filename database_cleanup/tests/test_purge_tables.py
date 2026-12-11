@@ -22,6 +22,10 @@ class TestCleanupPurgeLineTable(Common):
         """A table mentioned in the blacklist is not purged"""
         with environment() as env:
             env.cr.execute("create table if not exists endpoint_route (test int)")
+            # A fully installed registry may have no other orphaned table.
+            # Keep one purge candidate besides the deliberately protected table.
+            env.cr.execute("create table database_cleanup_test (test int)")
             wizard = env["cleanup.purge.wizard.table"].create({})
             wizard.purge_all()
+            self.assertFalse(sql.table_exists(env.cr, "database_cleanup_test"))
             self.assertTrue(sql.table_exists(env.cr, "endpoint_route"))
