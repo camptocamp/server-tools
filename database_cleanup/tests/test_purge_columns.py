@@ -26,7 +26,9 @@ class TestCleanupPurgeLineColumn(Common):
             partner_model = env["ir.model"].search(
                 [("model", "=", "res.partner")], limit=1
             )
-            wizard = env["cleanup.purge.wizard.column"].create({})
+            # Do not purge unrelated orphan candidates from the project registry.
+            # purge() commits each DROP COLUMN, including outside this test.
+            wizard = env["cleanup.purge.wizard.column"].create({"purge_line_ids": []})
             result = wizard.find()
             self.assertTrue(result, "find() should return at least one orphaned column")
             found_column_names = [line[2]["name"] for line in result]
@@ -48,6 +50,9 @@ class TestCleanupPurgeLineColumn(Common):
                         )
                     ]
                 }
+            )
+            self.assertEqual(
+                wizard.purge_line_ids.mapped("name"), ["database_cleanup_test"]
             )
             wizard.purge_all()
             # must be removed by the wizard
